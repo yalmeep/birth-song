@@ -1,0 +1,359 @@
+/*
+ * 디자인: 미니멀 에디토리얼 포스터 (12/8 레퍼런스: 디저트 브랜드 포스터)
+ * - 베이지 그레이 바탕 + 오프화이트 카드, 검정 단색. 색은 앨범 커버만
+ * - 결과 포스터만 앰버 스포트라이트 조명 (12/8 레퍼런스: 칵테일 포스터, 파일 맨 아래)
+ * - 한글 Pretendard 900, 영문·숫자 Archivo Black, 포스터 날짜·가수명 Playfair Display
+ */
+:root {
+  --bg: #cdc6bb;        /* 바깥 베이지 그레이 */
+  --paper: #f2f0eb;     /* 포스터 오프화이트 */
+  --band: #e2dbcf;      /* 포스터 날짜·곡 정보 띠 */
+  --ink: #111111;
+  --muted: #6d6a64;
+  --line: #d9d5cd;
+  --error: #b3261e;
+  --ko: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --en: "Archivo Black", "Arial Black", var(--ko);
+  --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--ko);
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+.wrap { max-width: 440px; margin: 0 auto; padding: 18px 16px 48px; }
+
+/* ----- 입력 화면 ----- */
+.hero { position: relative; background: var(--paper); padding: 24px 20px 8px; }
+/* 언어 선택: 카드 오른쪽 위 작은 KO / EN */
+.langs { position: absolute; top: 16px; right: 16px; display: flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; }
+.langs button { border: 0; background: transparent; color: var(--ink); padding: 4px 10px; font-family: var(--en); font-size: 11px; letter-spacing: .04em; }
+.langs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.brand {
+  margin: 0 0 18px; font-family: var(--en); font-size: 34px; line-height: .95; letter-spacing: -.01em;
+}
+.hero h1 {
+  margin: 0 0 10px; font-weight: 900; font-size: 30px; line-height: 1.2; letter-spacing: -.04em; word-break: keep-all;
+}
+.lead { margin: 0; color: var(--muted); font-size: 14px; word-break: keep-all; }
+
+.card { background: var(--paper); padding: 20px; }
+
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { font-weight: 900; font-size: 13px; letter-spacing: -.02em; margin-bottom: 10px; padding: 0; }
+
+.date-row { display: flex; gap: 8px; align-items: flex-end; }
+.field { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.field:first-child { flex-grow: 1.5; }
+.field span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.field input {
+  width: 100%;
+  font-family: var(--en);
+  font-size: 22px; /* 16px 이상: iOS 자동 확대 방지 */
+  padding: 10px 6px;
+  border: 0; border-bottom: 3px solid var(--ink); border-radius: 0;
+  text-align: center; background: transparent; color: var(--ink);
+}
+.field input::placeholder { color: #bdb8af; }
+.field input:focus { outline: none; background: #e8e5de; }
+.field input[aria-invalid="true"] { border-bottom-color: var(--error); }
+
+.calendar-btn {
+  position: relative; flex: 0 0 48px; height: 48px;
+  display: grid; place-items: center;
+  border: 2px solid var(--ink); border-radius: 50%;
+  cursor: pointer; overflow: hidden;
+}
+.calendar-btn input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+.error { color: var(--error); font-size: 14px; font-weight: 700; margin: 12px 0 0; }
+
+button { font: inherit; cursor: pointer; }
+.primary, .ghost {
+  width: 100%; border-radius: 999px; padding: 15px;
+  font-size: 16px; font-weight: 800; letter-spacing: -.02em;
+}
+.primary { background: var(--ink); color: var(--paper); border: 2px solid var(--ink); margin-top: 18px; }
+.primary:disabled { opacity: .5; cursor: progress; }
+.ghost { background: transparent; color: var(--ink); border: 2px solid var(--ink); margin-top: 8px; }
+
+/* ----- 결과: 국가 탭 (소문자 텍스트, 양 끝 정렬) ----- */
+.result { margin-top: 28px; }
+.status:empty { display: none; }
+.poster-skeleton { height: 420px; margin-top: 12px; }
+.actions { margin-top: 12px; }
+.actions .primary { margin-top: 0; }
+
+/* ----- 다른 곡 더 찾아보기 ----- */
+.explore { margin-top: 36px; }
+.explore-title { margin: 0 4px 12px; font-size: 20px; font-weight: 900; letter-spacing: -.04em; }
+.regions { margin-bottom: 10px; border-top: 3px solid var(--ink); padding-top: 10px; }
+.list-status { margin: 0 4px 10px; font-size: 12px; font-weight: 600; color: var(--muted); word-break: keep-all; }
+.tabs { display: flex; justify-content: space-between; padding: 0 4px; }
+.tab { position: relative; cursor: pointer; }
+.tab input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tab > span {
+  display: inline-block; font-family: var(--en); font-size: 15px; padding: 4px 2px;
+  color: var(--muted); border-bottom: 3px solid transparent;
+}
+.tab input:checked + span { color: var(--ink); border-bottom-color: var(--ink); }
+.tab input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tab .count { font-family: var(--ko); font-weight: 700; font-size: 10px; margin-left: 2px; }
+
+.status { margin: 0 4px 12px; word-break: keep-all; }
+.status h2 { margin: 0; font-size: 15px; font-weight: 900; letter-spacing: -.03em; }
+.status p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.status .notice {
+  background: var(--paper); border-left: 4px solid var(--ink); padding: 10px 12px; margin-bottom: 10px;
+  color: var(--ink); font-size: 14px;
+}
+.status .retry { margin-top: 12px; }
+
+/* ----- 대표곡 포스터 (9:16) ----- */
+.poster {
+  position: relative; overflow: clip; /* hidden이면 9:16 높이에 내용이 잘림. clip은 내용만큼 늘어남 */
+  background: var(--paper);
+  aspect-ratio: 9 / 16;           /* 내용이 길면 자동으로 늘어남 */
+  padding: 0;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.poster[hidden] { display: none; } /* display:flex가 hidden 속성을 덮어써 오류 화면에 빈 포스터가 보이던 문제 */
+/* 날짜 띠·곡 정보 띠: LP 영역(오프화이트)과 배경색을 달리해 세 덩어리로 분리 (12/8) */
+.poster-band { position: relative; z-index: 1; align-self: stretch; background: var(--band); display: flex; flex-direction: column; align-items: center; }
+.poster-head { padding: 14px 20px 16px; }
+.poster-body { flex: 1; padding: 18px 20px 20px; }
+
+.lp-stage { position: relative; width: 74%; margin: 22px auto 24px; }
+.lp {
+  width: 100%; aspect-ratio: 1; border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 34%, rgba(255,255,255,.06) 34.5% 35%, transparent 35.5%),
+    conic-gradient(from 30deg, rgba(255,255,255,.12), transparent 12%, transparent 45%, rgba(255,255,255,.10) 55%, transparent 65%),
+    repeating-radial-gradient(circle, #141414 0 1.5px, #222 1.5px 3px);
+  box-shadow: inset 0 0 0 4px #0b0b0b;
+  display: grid; place-items: center;
+  animation: spin 12s linear infinite;
+}
+.is-playing .lp { animation-duration: 1.8s; } /* 33⅓rpm 느낌 */
+.lp-label {
+  position: relative; width: 40%; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+  background: var(--paper);
+  display: grid; place-items: center; font-family: var(--en); font-size: 30px; color: var(--ink);
+  box-shadow: 0 0 0 3px #0b0b0b;
+}
+.lp-label img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lp-label::after { /* 가운데 구멍 */
+  content: ''; position: absolute; left: 50%; top: 50%; width: 9%; aspect-ratio: 1;
+  transform: translate(-50%, -50%); border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 2px #0b0b0b;
+}
+.tonearm {
+  position: absolute; right: -6%; top: -4%; width: 10%; height: 62%;
+  transform-origin: 50% 6%; transform: rotate(0deg); transition: transform .6s ease;
+}
+.tonearm::before { /* 축 */
+  content: ''; position: absolute; left: 50%; top: 0; width: 100%; aspect-ratio: 1; transform: translateX(-50%);
+  border-radius: 50%; background: var(--paper); border: 3px solid var(--ink);
+}
+.tonearm::after { /* 팔 */
+  content: ''; position: absolute; left: 50%; top: 10%; width: 12%; height: 90%; transform: translateX(-50%);
+  background: var(--ink); border-radius: 2px;
+}
+.is-playing .tonearm { transform: rotate(20deg); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .lp { animation: none; }
+  .tonearm { transition: none; }
+}
+
+/* 글자 위계: 날짜(맨 위, 영문 굵게) → 곡 설명(작게) → 곡명(가장 크게) → 가수(중간, 회색 구분선 위) */
+.poster-date-label { margin: 0; font-family: var(--en); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.poster-kicker { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: -.01em; }
+.poster-title {
+  margin: 4px 0 0; font-weight: 900; font-size: 34px; line-height: 1.12; letter-spacing: -.05em;
+  overflow-wrap: anywhere; word-break: keep-all;
+}
+.poster-title.long { font-size: 26px; }   /* 긴 곡명은 글자 크기를 줄여 포스터 비율 유지 */
+.poster-title.xlong { font-size: 19px; letter-spacing: -.03em; }
+.poster-artist {
+  margin: 14px 0 0; padding-top: 12px; border-top: 2px solid var(--ink); min-width: 50%;
+  font-family: var(--en); font-size: 15px; line-height: 1.2; text-transform: uppercase; letter-spacing: .02em;
+  overflow-wrap: anywhere;
+}
+
+/* 큰 숫자 (레퍼런스: 가격) — 연·월·일 전체를 같은 크기로 */
+.poster-date {
+  margin: 2px 0 0; font-family: var(--en); line-height: 1; letter-spacing: -.03em; white-space: nowrap;
+  font-size: clamp(30px, 11vw, 44px);
+}
+.poster-date .dot { margin: 0 .02em; }
+
+
+/* 곡 설명 (예: JP 싱글): 연하고 작게, 원 없이 */
+.poster-meta { margin: 6px 0 0; font-size: 12px; font-weight: 600; color: #9a958d; letter-spacing: .02em; }
+
+.poster-actions { align-self: stretch; margin-top: auto; padding-top: 16px; }
+.play-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.play-note:empty { display: none; }
+.listen { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; }
+.listen-label { font-size: 12px; font-weight: 700; color: var(--muted); }
+.listen-link { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--paper); transition: transform .15s ease; }
+.listen-link:hover, .listen-link:focus-visible { transform: scale(1.08); }
+.listen-link[hidden] { display: none; }
+.listen-link svg { width: 18px; height: 18px; display: block; }
+.listen-link.apple svg { fill: #fa243c; }   /* Apple Music 브랜드 색 */
+.listen-link.spotify svg { fill: #1db954; } /* Spotify 브랜드 색 */
+
+/* ----- 다른 곡 목록 ----- */
+.more { margin-top: 10px; }
+.songs li[hidden] { display: none; }
+.songs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.songs[hidden] { display: none; }
+.song {
+  display: flex; gap: 12px; align-items: center; width: 100%;
+  background: var(--paper); border: 0; padding: 10px 12px; min-width: 0;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.song:hover { outline: 2px solid var(--ink); }
+.rank { flex: 0 0 26px; font-family: var(--en); font-size: 22px; text-align: center; }
+.cover {
+  flex: 0 0 56px; width: 56px; height: 56px; background: #e3dfd7;
+  display: grid; place-items: center; font-family: var(--en); font-size: 20px; overflow: hidden;
+}
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.meta { min-width: 0; flex: 1; }
+.title { display: block; font-weight: 900; font-size: 16px; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.artist { display: block; margin-top: 1px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.sub { margin: 6px 0 0; font-size: 11px; font-weight: 600; color: #9a958d; letter-spacing: .02em; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.pick-hint { font-family: var(--en); font-size: 18px; padding: 0 2px; }
+
+.skeleton { height: 76px; background: linear-gradient(90deg, #e3dfd7, #efece6, #e3dfd7); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.toast { text-align: center; font-size: 13px; color: var(--ink); margin: 10px 0 0; }
+.share-link { display: block; width: 100%; margin-top: 8px; padding: 10px; font-size: 16px; border: 2px solid var(--ink); color: var(--ink); background: var(--paper); }
+
+/* ----- 하단 로고 (레퍼런스: 행성 캐릭터 + 슬로건) ----- */
+.foot { margin-top: 36px; font-size: 11px; color: #4d4a45; text-align: center; word-break: keep-all; }
+.foot a { color: inherit; }
+.foot-note { margin: 0; }
+.foot-logo {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  margin: 0 0 12px; font-family: var(--en); font-size: 12px; line-height: 1.1; color: var(--ink); text-align: left;
+}
+.mini-lp {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle, var(--paper) 0 12%, var(--ink) 13% 36%, var(--paper) 37% 40%, var(--ink) 41%);
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (min-width: 600px) {
+  .wrap { padding-top: 40px; }
+}
+
+
+/* =====================================================================
+ * 조명 디자인: 앰버 스포트라이트 (12/8 레퍼런스: 칵테일 포스터 "Light and Shadow")
+ * 와인빛 어둠 + 위에서 떨어지는 호박색 빛 기둥 + 빛 받는 바닥 → LP·곡명 강조
+ * 3가지 버전(A 앰버 / B 무대 / C 후광) 중 A로 확정. B·C는 커밋 전에 삭제
+ * ===================================================================== */
+.poster {
+  --t1: #f6dcae; --t2: #c79b68; --t3: #8f7258;  /* 크림 / 금빛 / 어두운 금빛 글자 */
+  background: radial-gradient(130% 75% at 50% 38%, #4b1e15 0%, #2a110c 50%, #140807 100%);
+}
+.poster .poster-band { background: transparent; }
+
+/* 조명 요소: 램프 → 빛 기둥 → 바닥 타원 (LP 뒤) */
+.light { position: absolute; inset: -64px -22% -14% -22%; pointer-events: none; z-index: 0; }
+.poster .lp, .poster .tonearm { z-index: 1; }
+.poster .lp-stage { margin: 70px auto 34px; }
+.light > i { position: absolute; display: block; font-style: normal; }
+.lamp {
+  left: 50%; top: 0; width: 46px; height: 14px; transform: translateX(-50%); border-radius: 50%;
+  background: #fff3d6; box-shadow: 0 0 18px 8px rgba(255,205,130,.9), 0 0 50px 20px rgba(255,170,80,.45);
+}
+.beam {
+  left: 0; right: 0; top: 7px; bottom: 9%; clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); filter: blur(5px);
+  background: linear-gradient(to bottom, rgba(255,214,150,.85), rgba(255,170,80,.42) 55%, rgba(255,150,60,.08));
+}
+.floor {
+  left: 4%; right: 4%; bottom: 0; height: 30%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255,226,180,.55), rgba(240,190,130,.28) 60%, rgba(0,0,0,0));
+}
+
+/* 조명 켜지는 효과: 결과가 뜰 때 깜빡이며 켜지고, 곡 정보가 아래에서 올라옴 */
+@keyframes lightsOn {
+  0% { opacity: 0; } 8% { opacity: .9; } 14% { opacity: .1; } 24% { opacity: .85; } 32% { opacity: .35; } 100% { opacity: 1; }
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.light > i { animation: lightsOn 1.6s ease-out both; }
+.poster .poster-body > *, .poster .poster-date { animation: fadeUp .8s .5s ease-out both; }
+.poster.is-playing .beam { filter: blur(5px) brightness(1.18); } /* 재생 중에는 빛이 조금 더 밝게 */
+@media (prefers-reduced-motion: reduce) {
+  .light > i, .poster .poster-body > *, .poster .poster-date { animation: none; }
+}
+
+/* 글자: 날짜·가수명 세리프, 곡명은 빛 번짐 */
+.poster .poster-date { color: var(--t1); font-family: var(--serif); font-weight: 700; letter-spacing: 0; text-shadow: 0 0 22px rgba(255,180,90,.45); }
+.poster .poster-date-label { color: var(--t2); font-family: var(--serif); font-style: italic; font-weight: 400; text-transform: none; letter-spacing: .02em; font-size: 13px; }
+/* 한국어 문구는 세리프 글꼴에 한글이 없어 기울임이 어색함 → Pretendard 바로 세움 */
+.poster .poster-date-label:lang(ko) { font-family: var(--ko); font-style: normal; font-weight: 600; letter-spacing: 0; font-size: 14px; }
+.poster .poster-title { color: var(--t1); text-shadow: 0 0 20px rgba(255,180,90,.4); }
+/* 가수명: 깔끔한 고딕 (12/8, 세리프 이탤릭 → Pretendard 600 대문자, 자간 넓게) */
+.poster .poster-artist { color: var(--t1); border-top-color: var(--t2); font-family: var(--ko); font-style: normal; font-weight: 600; text-transform: uppercase; font-size: 15px; letter-spacing: .08em; }
+.poster .play-note, .poster .listen-label { color: var(--t2); }
+.poster .poster-meta, .poster .poster-kicker { color: var(--t3); }
+
+/* 버튼·LP·톤암을 어두운 배경에 맞춤 */
+.poster .lp { box-shadow: inset 0 0 0 4px #0b0b0b, 0 18px 30px rgba(0,0,0,.55); }
+.poster .lp-label::after { background: #120808; }
+.poster .tonearm::after { background: var(--t2); }
+.poster .tonearm::before { background: #120808; border-color: var(--t2); }
+
+/* =====================================================================
+ * 미리 듣기 재생 바 (12/8): LP 바로 아래 버튼 + 진행 바 + 남은 시간
+ * LP 위 버튼 방식과 비교 후 재생 바로 확정
+ * ===================================================================== */
+.player-bar[hidden] { display: none; }
+.player-bar {
+  position: relative; z-index: 2; align-self: stretch; margin: -14px 24px 4px;
+  display: flex; align-items: center; gap: 12px;
+}
+.bar-btn {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0;
+  display: grid; place-items: center; background: var(--t1); color: #120808; font-size: 16px;
+  box-shadow: 0 0 16px rgba(255,180,90,.45);
+}
+.bar-track { flex: 1; height: 4px; border-radius: 2px; background: rgba(246,220,174,.25); overflow: hidden; }
+.bar-fill { display: block; height: 100%; width: 0; background: var(--t1); transition: width .25s linear; box-shadow: 0 0 6px rgba(255,190,110,.8); }
+.bar-time { flex: none; min-width: 38px; text-align: right; font-family: var(--serif); font-weight: 700; font-size: 14px; color: var(--t1); font-variant-numeric: lining-nums tabular-nums; }
+
+/* =====================================================================
+ * 문구 + 날짜 묶음 강조 (12/8): "나의 인생곡을 들어봐!"와 날짜를 한 덩어리로
+ * 문구 양옆 금빛 장식선 + 날짜 아래 짧게 빛나는 선. 글꼴은 둘 다 Pretendard로 맞춤
+ * (금빛 테두리 상자 / 크림 명판 버전과 비교 후 장식선으로 확정)
+ * ===================================================================== */
+.poster .poster-head { padding-top: 22px; }
+.poster .poster-date-label,
+.poster .poster-date-label:lang(ko) {
+  display: flex; align-items: center; gap: 12px;
+  color: var(--t1); font-family: var(--ko); font-style: normal; font-weight: 700;
+  font-size: 16px; letter-spacing: -.01em; text-shadow: 0 0 14px rgba(255,180,90,.45);
+}
+.poster .poster-date-label::before,
+.poster .poster-date-label::after { content: ''; width: 34px; height: 1.5px; background: linear-gradient(90deg, transparent, var(--t2)); }
+.poster .poster-date-label::after { transform: scaleX(-1); }
+/* 날짜: 세리프 → 문구와 같은 Pretendard 굵은 숫자 (숫자 높이 고르게) */
+.poster .poster-date {
+  margin-top: 6px; font-family: var(--ko); font-weight: 800; letter-spacing: -.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.poster .poster-date .dot { margin: 0 .04em; color: var(--t2); }
+.poster .poster-date::after { content: ''; display: block; width: 46px; height: 2px; margin: 10px auto 0; background: var(--t2); border-radius: 1px; box-shadow: 0 0 8px rgba(255,190,110,.7); }
