@@ -478,6 +478,15 @@ async function itunesSearch(term, entity) {
  * - 노래·싱글: 곡 검색 결과에 미리 듣기(previewUrl) 포함
  * - 앨범·EP: 앨범 검색에는 미리 듣기가 없어, 같은 앨범에 실린 곡을 한 번 더 검색해 첫 곡 미리 듣기 사용
  */
+/** 미리 듣기 있는 곡을 앞으로 (12/9). 같은 그룹 안에서는 원래 순서(유명한 순) 유지 */
+async function previewFirst(r) {
+  if (!r?.songs?.length) return r;
+  const media = await Promise.all(r.songs.map((s) => getMedia(s).catch(() => null)));
+  const has = new Map(r.songs.map((s, i) => [s.id, media[i]?.preview ? 1 : 0]));
+  r.songs = [...r.songs].sort((a, b) => has.get(b.id) - has.get(a.id));
+  return r;
+}
+
 function getMedia(song) {
   if (!mediaCache.has(song.id)) {
     mediaCache.set(song.id, (async () => {
@@ -820,8 +829,8 @@ async function search(iso, preferId = null) {
     if (seq !== requestSeq) return;
     lastRaw = raw;
     updateRegionCounts(raw);
-    const all = await pickSongs(raw, 'all');
-    const list = region === 'all' ? all : await pickSongs(raw, region);
+    const all = await previewFirst(await pickSongs(raw, 'all'));
+    const list = region === 'all' ? all : await previewFirst(await pickSongs(raw, region));
     if (seq !== requestSeq) return;
     renderResult(all, list, preferId);
     syncUrl(iso);
@@ -844,7 +853,7 @@ async function onRegionChange() {
   els.songs.innerHTML = '<li class="skeleton"></li>'.repeat(3);
   els.more.hidden = true;
   try {
-    const r = region === 'all' ? lastResult : await pickSongs(lastRaw, region);
+    const r = region === 'all' ? lastResult : await previewFirst(await pickSongs(lastRaw, region));
     if (seq !== requestSeq) return;
     listResult = r;
     renderList();

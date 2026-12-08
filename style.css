@@ -118,9 +118,11 @@ button { font: inherit; cursor: pointer; }
 
 /* ----- 대표곡 포스터 (9:16) ----- */
 .poster {
-  position: relative; overflow: clip; /* hidden이면 9:16 높이에 내용이 잘림. clip은 내용만큼 늘어남 */
+  /* 12/9: overflow를 쓰면 아이폰 Safari에서 9:16 높이에 내용이 잘림 (미리 듣기 안내·아이콘이 안 보였음)
+   * → overflow는 그대로(visible) 두어 내용만큼 늘어나게 하고, 빛 기둥이 밖으로 새는 건 clip-path로 그림만 자름 */
+  position: relative; overflow: visible; clip-path: inset(0);
   background: var(--paper);
-  aspect-ratio: 9 / 16;           /* 내용이 길면 자동으로 늘어남 */
+  aspect-ratio: 9 / 16;           /* 최소 9:16, 내용이 길면 자동으로 늘어남 */
   padding: 0;
   display: flex; flex-direction: column; align-items: center; text-align: center;
 }
@@ -132,6 +134,7 @@ button { font: inherit; cursor: pointer; }
 
 .lp-stage { position: relative; width: 74%; margin: 22px auto 24px; }
 .lp {
+  position: relative; /* z-index가 먹도록. 없으면 '동작 줄이기' 기기(회전 꺼짐)에서 빛 기둥이 LP 위를 덮음 */
   width: 100%; aspect-ratio: 1; border-radius: 50%;
   background:
     radial-gradient(circle, transparent 0 34%, rgba(255,255,255,.06) 34.5% 35%, transparent 35.5%),
