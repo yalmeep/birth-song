@@ -1,11 +1,15 @@
 /*
  * 탄생곡 찾기 (승지 버전)
- * - 곡 목록: Wikidata SPARQL (발매일 P577, 일 단위 정밀도만)
+ * - 곡 목록: Wikidata 데이터를 SPARQL로 조회 (발매일 P577, 일 단위 정밀도만)
+ *   QLever(Wikidata 사본, 빠름) 먼저 → 실패하면 Wikidata 공식 서버. 찾은 날짜는 브라우저에 저장
  * - 앨범 이미지: Apple iTunes Search API
  * 둘 다 API 키 없이 브라우저에서 직접 호출 가능 (CORS 허용 확인함)
  */
 
 const WIKIDATA_ENDPOINT = 'https://query.wikidata.org/sparql';
+// QLever: 프라이부르크대가 운영하는 Wikidata 사본 검색 서버. 12/9 확인: 같은 쿼리 결과가 Wikidata와 완전히 같고
+// (곡 222개, 국가 244행), Wikidata 서버가 25~35초 걸리거나 502 오류일 때도 1~2초로 응답함
+const QLEVER_ENDPOINT = 'https://qlever.dev/api/wikidata';
 const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
 const LABEL_LANGS = ['ko', 'en', 'mul', 'ja', 'zh', 'es', 'fr', 'de'];
 const ITUNES_ENDPOINT = 'https://itunes.apple.com/search';
@@ -49,7 +53,7 @@ const STR = {
     dateLegend: '날짜 입력', year: '연', month: '월', day: '일', calendar: '달력에서 선택',
     submit: '탄생곡 찾기', share: '결과 공유하기', again: '다른 날짜 찾기',
     exploreTitle: '다른 곡 더 찾아보기', regionLegend: '국가별 보기',
-    footer: '곡 정보: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0) · 앨범 이미지·미리 듣기: <a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Apple iTunes Search API</a> · 아이콘: <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a><br>Wikidata에 일(日) 단위 발매일이 등록된 곡·앨범만 찾을 수 있어요.',
+    footer: '곡 정보: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0, <a href="https://qlever.dev" target="_blank" rel="noopener">QLever</a>로 조회) · 앨범 이미지·미리 듣기: <a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Apple iTunes Search API</a> · 아이콘: <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a><br>Wikidata에 일(日) 단위 발매일이 등록된 곡·앨범만 찾을 수 있어요.',
     region: { all: '전체', us: '미국', kr: '한국', jp: '일본', eu: '유럽' },
     regionAdj: { us: '미국 ', kr: '한국 ', jp: '일본 ', eu: '유럽 ' },
     types: { Q7366: '노래', Q134556: '싱글', Q169930: 'EP', Q208569: '정규 앨범', Q482994: '앨범' },
@@ -95,7 +99,7 @@ const STR = {
     dateLegend: 'Enter a date', year: 'Year', month: 'Month', day: 'Day', calendar: 'Pick from calendar',
     submit: 'Find my song', share: 'Share', again: 'Try another date',
     exploreTitle: 'More songs from that day', regionLegend: 'Filter by country',
-    footer: 'Song data: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0) · Album art & previews: <a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Apple iTunes Search API</a> · Icons: <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a><br>Only songs and albums with an exact release date on Wikidata can be found.',
+    footer: 'Song data: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0, via <a href="https://qlever.dev" target="_blank" rel="noopener">QLever</a>) · Album art & previews: <a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Apple iTunes Search API</a> · Icons: <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a><br>Only songs and albums with an exact release date on Wikidata can be found.',
     region: { all: 'All', us: 'United States', kr: 'Korea', jp: 'Japan', eu: 'Europe' },
     regionAdj: { us: 'US ', kr: 'Korean ', jp: 'Japanese ', eu: 'European ' },
     types: { Q7366: 'Song', Q134556: 'Single', Q169930: 'EP', Q208569: 'Studio album', Q482994: 'Album' },
@@ -221,7 +225,56 @@ async function fetchWithTimeout(url, ms = TIMEOUT_MS) {
 }
 
 // GET으로 보내야 Wikidata 쪽 캐시가 적용됨 (POST는 캐시 없음, 테스트 중 바로 429 응답 받음)
-const sparqlUrl = (query) => `${WIKIDATA_ENDPOINT}?format=json&query=${encodeURIComponent(query)}`;
+// QLever는 접두어(PREFIX)를 직접 적어야 하고, Wikidata 전용 최적화 힌트(hint:Query)는 모름
+const SPARQL_PREFIXES = [
+  'PREFIX wd: <http://www.wikidata.org/entity/>',
+  'PREFIX wdt: <http://www.wikidata.org/prop/direct/>',
+  'PREFIX p: <http://www.wikidata.org/prop/>',
+  'PREFIX psv: <http://www.wikidata.org/prop/statement/value/>',
+  'PREFIX wikibase: <http://wikiba.se/ontology#>',
+  'PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>',
+].join('\n') + '\n';
+const SPARQL_SERVERS = [
+  { name: 'QLever', ms: 15000, url: (q) => `${QLEVER_ENDPOINT}?query=${encodeURIComponent(SPARQL_PREFIXES + q.replace(/^\s*hint:Query[^\n]*\n/m, ''))}` },
+  { name: 'Wikidata', ms: TIMEOUT_MS, url: (q) => `${WIKIDATA_ENDPOINT}?format=json&query=${encodeURIComponent(q)}` },
+];
+
+/** SPARQL 조회: 앞 서버가 실패(시간 초과·오류)하면 다음 서버로 자동 재시도 */
+async function sparql(query) {
+  let lastError;
+  for (const server of SPARQL_SERVERS) {
+    try {
+      return await fetchWithTimeout(server.url(query), server.ms);
+    } catch (e) {
+      lastError = e;
+      console.warn(`${server.name} 조회 실패, 다음 서버로 재시도`, e);
+    }
+  }
+  throw lastError;
+}
+
+/* ----- 브라우저 저장 (12/9): 한 번 찾은 날짜·곡 이름은 다시 조회하지 않음 ----- */
+const CACHE_PREFIX = 'birthSong:v1:';
+const CACHE_MAX_DATES = 30;
+function cacheGet(key) {
+  try { return JSON.parse(localStorage.getItem(CACHE_PREFIX + key)); } catch { return null; }
+}
+function cacheSet(key, value) {
+  try { localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(value)); } catch { /* 저장 공간 부족·사용 불가는 무시 */ }
+}
+/** 날짜 결과 저장: 최근 CACHE_MAX_DATES개만 유지 */
+function rememberRaw(cacheKey, raw) {
+  const order = (cacheGet('order') || []).filter((k) => k !== cacheKey);
+  order.push(cacheKey);
+  while (order.length > CACHE_MAX_DATES) {
+    try { localStorage.removeItem(CACHE_PREFIX + order.shift()); } catch { /* 무시 */ }
+  }
+  cacheSet(cacheKey, { iso: raw.iso, all: raw.all.map((s) => ({ ...s, types: [...s.types], regions: [...s.regions] })) });
+  cacheSet('order', order);
+}
+function restoreRaw(saved) {
+  return { iso: saved.iso, all: saved.all.map((s) => ({ ...s, types: new Set(s.types), regions: new Set(s.regions) })) };
+}
 
 function buildQuery(dates) {
   const values = dates.map((iso) => `"${iso}T00:00:00Z"^^xsd:dateTime`).join(' ');
@@ -264,9 +317,11 @@ function groupRows(rows) {
 
 /** Wikidata 항목 이름 가져오기 (한국어 우선). { Q123: { name, en } } */
 async function fetchLabels(ids) {
+  const store = cacheGet('labels') || {};
   const out = {};
+  const missing = ids.filter((id) => { if (store[id]) { out[id] = store[id]; return false; } return true; });
   const chunks = [];
-  for (let i = 0; i < ids.length; i += 50) chunks.push(ids.slice(i, i + 50));
+  for (let i = 0; i < missing.length; i += 50) chunks.push(missing.slice(i, i + 50));
   await Promise.all(chunks.map(async (chunk) => {
     const params = new URLSearchParams({
       action: 'wbgetentities', ids: chunk.join('|'), props: 'labels',
@@ -277,9 +332,14 @@ async function fetchLabels(ids) {
       const labels = ent.labels || {};
       const lang = LABEL_LANGS.find((l) => labels[l]);
       if (!lang) continue;
-      out[id] = { name: labels[lang].value, en: (labels.en || labels.mul || labels[lang]).value };
+      out[id] = store[id] = { name: labels[lang].value, en: (labels.en || labels.mul || labels[lang]).value };
     }
   }));
+  if (chunks.length) {
+    const keys = Object.keys(store);
+    for (const k of keys.slice(0, Math.max(0, keys.length - 3000))) delete store[k]; // 너무 커지지 않게 오래된 것부터 정리
+    cacheSet('labels', store);
+  }
   return out;
 }
 
@@ -291,7 +351,7 @@ async function fetchRegions(ids) {
   const out = {};
   const chunks = [];
   for (let i = 0; i < ids.length; i += 250) chunks.push(ids.slice(i, i + 250)); // 주소 길이 제한 대비
-  const results = await Promise.all(chunks.map((chunk) => fetchWithTimeout(sparqlUrl(regionQuery(chunk)))));
+  const results = await Promise.all(chunks.map((chunk) => sparql(regionQuery(chunk))));
   const best = {}; // 곡별로 가장 우선순위 높은 출처의 국가만 사용
   for (const r of results.flatMap((d) => d.results.bindings)) {
     const id = qid(r.item.value);
@@ -323,11 +383,17 @@ async function fetchRaw(iso) {
     const d = addDays(iso, i);
     if (d <= todayIso) dates.push(d);
   }
-  const data = await fetchWithTimeout(sparqlUrl(buildQuery(dates)));
+  // 저장 키에 마지막 날짜를 넣음: 최근 날짜는 하루 지나면 범위가 늘어나므로 새로 조회
+  const cacheKey = `raw:${iso}:${dates[dates.length - 1]}`;
+  const saved = cacheGet(cacheKey);
+  if (saved?.all) return restoreRaw(saved);
+  const data = await sparql(buildQuery(dates));
   const all = groupRows(data.results.bindings);
   const regions = await fetchRegions(all.map((s) => s.id));
   for (const s of all) s.regions = regions[s.id] || new Set();
-  return { iso, all };
+  const raw = { iso, all };
+  rememberRaw(cacheKey, raw);
+  return raw;
 }
 
 /** 국가 필터별 곡 수 (입력한 날짜 기준) */
