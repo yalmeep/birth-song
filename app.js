@@ -473,11 +473,6 @@ async function itunesSearch(term, entity) {
   return data.results || [];
 }
 
-/**
- * 앨범 이미지·Apple Music 링크·미리 듣기 주소. 실패해도 결과 노출엔 영향 없음
- * - 노래·싱글: 곡 검색 결과에 미리 듣기(previewUrl) 포함
- * - 앨범·EP: 앨범 검색에는 미리 듣기가 없어, 같은 앨범에 실린 곡을 한 번 더 검색해 첫 곡 미리 듣기 사용
- */
 /** 미리 듣기 있는 곡을 앞으로 (12/9). 같은 그룹 안에서는 원래 순서(유명한 순) 유지 */
 async function previewFirst(r) {
   if (!r?.songs?.length) return r;
@@ -487,36 +482,53 @@ async function previewFirst(r) {
   return r;
 }
 
+/**
+ * 앨범 이미지·Apple Music 링크·미리 듣기 주소. 실패해도 결과 노출엔 영향 없음
+ * - 노래·싱글: 곡 검색 결과에 미리 듣기(previewUrl) 포함
+ * - 앨범·EP: 앨범 검색에는 미리 듣기가 없어, 같은 앨범에 실린 곡을 한 번 더 검색해 첫 곡 미리 듣기 사용
+ * - 가수가 여럿이면 앞의 2명까지 차례로 검색 (12/9: Wikidata가 가수 순서를 매번 다르게 줘서,
+ *   "Amy Search Nafas Cinta"는 못 찾고 "Inka Christie Nafas Cinta"는 찾는 경우가 있었음)
+ * - 네트워크 실패(시간 초과·요청 제한)는 저장하지 않아 다음에 다시 시도
+ */
+async function findMedia(song, artist) {
+  const term = `${artist} ${song.enTitle}`.trim();
+  if (!term) return null;
+  if (song.isSong) {
+    const hit = (await itunesSearch(term, 'song')).find((r) => looseMatch(r.artistName, artist));
+    if (!hit) return null;
+    return {
+      image: (hit.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
+      link: hit.trackViewUrl || hit.collectionViewUrl,
+      preview: hit.previewUrl || null,
+    };
+  }
+  const album = (await itunesSearch(term, 'album')).find((r) => looseMatch(r.artistName, artist));
+  if (!album) return null;
+  const track = (await itunesSearch(term, 'song')).find((r) =>
+    r.collectionId === album.collectionId || (looseMatch(r.artistName, artist) && looseMatch(r.collectionName, song.enTitle)));
+  return {
+    image: (album.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
+    link: album.collectionViewUrl,
+    preview: track?.previewUrl || null,
+    previewTitle: track?.trackName || null,
+  };
+}
+
 function getMedia(song) {
   if (!mediaCache.has(song.id)) {
-    mediaCache.set(song.id, (async () => {
-      const artist = song.enArtists[0] || song.artists[0] || '';
-      const term = `${artist} ${song.enTitle}`.trim();
-      if (!term) return null;
-      try {
-        if (song.isSong) {
-          const hit = (await itunesSearch(term, 'song')).find((r) => looseMatch(r.artistName, artist));
-          if (!hit) return null;
-          return {
-            image: (hit.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
-            link: hit.trackViewUrl || hit.collectionViewUrl,
-            preview: hit.previewUrl || null,
-          };
-        }
-        const album = (await itunesSearch(term, 'album')).find((r) => looseMatch(r.artistName, artist));
-        if (!album) return null;
-        const track = (await itunesSearch(term, 'song')).find((r) =>
-          r.collectionId === album.collectionId || (looseMatch(r.artistName, artist) && looseMatch(r.collectionName, song.enTitle)));
-        return {
-          image: (album.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
-          link: album.collectionViewUrl,
-          preview: track?.previewUrl || null,
-          previewTitle: track?.trackName || null,
-        };
-      } catch {
-        return null;
+    const job = (async () => {
+      const names = song.enArtists.length ? song.enArtists : song.artists;
+      const artists = [...new Set(names)].slice(0, 2);
+      if (!artists.length) artists.push('');
+      let found = null;
+      for (const artist of artists) {
+        const m = await findMedia(song, artist); // 네트워크 오류는 그대로 던짐
+        if (m?.preview) return m;
+        found = found || m;
       }
-    })());
+      return found;
+    })();
+    mediaCache.set(song.id, job.catch(() => { mediaCache.delete(song.id); return null; }));
   }
   return mediaCache.get(song.id);
 }
