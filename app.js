@@ -1063,6 +1063,21 @@ function shareUrl(iso, reg = 'all', songId = null) {
   return url.toString();
 }
 
+/** 버튼을 누른 순간 바로 복사 (권한 요청 없이 되는 방식). 성공하면 true */
+function copyText(str) {
+  const ta = document.createElement('textarea');
+  ta.value = str;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;font-size:16px;'; // 16px: 아이폰 확대 방지
+  document.body.append(ta);
+  ta.select();
+  ta.setSelectionRange(0, str.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  ta.remove();
+  return ok;
+}
+
 async function share() {
   if (!lastResult) return;
   const top = lastResult.hero;
@@ -1077,11 +1092,17 @@ async function share() {
       if (e.name === 'AbortError') return; // 사용자가 취소
     }
   }
+  // 12/10: 클립보드 권한이 막힌 브라우저에서 링크 상자가 뜨던 문제 → 권한 없이 되는 복사를 먼저 시도해 바로 복사되게
+  if (copyText(`${text}\n${url}`)) {
+    els.shareMsg.textContent = t('copied');
+    els.shareMsg.hidden = false;
+    return;
+  }
   try {
     await navigator.clipboard.writeText(`${text}\n${url}`);
     els.shareMsg.textContent = t('copied');
   } catch {
-    // 클립보드 권한이 없는 환경: 링크를 직접 복사할 수 있게 보여 줌
+    // 두 방법 다 안 되는 환경에서만: 링크를 직접 복사할 수 있게 보여 줌
     els.shareMsg.innerHTML = `${t('copyManual')}<input class="share-link" readonly>`;
     const input = els.shareMsg.querySelector('input');
     input.value = url;
