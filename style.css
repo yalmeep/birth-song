@@ -419,7 +419,19 @@ html.look-b {
 .look-b .bar-time { font-family: var(--px); font-weight: 700; }
 .look-b .bar-btn { border-radius: 0; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; background-clip: padding-box; box-shadow: inset 0 -4px 0 var(--c2); }
 .look-b .bar-track { height: 6px; border-radius: 0; }
-.look-b .listen-link { border-radius: 0; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; background-clip: padding-box; width: 36px; height: 36px; }
+/* 전곡 듣기 아이콘 상자 (12/10): 흰 상자가 떠 보여 재생 버튼과 같은 크림색 픽셀 버튼으로. 아이콘은 그대로 */
+.look-b .listen-link {
+  border-radius: 0; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; background-clip: padding-box; width: 36px; height: 36px;
+  background-color: var(--t1); box-shadow: inset 0 -3px 0 var(--c2), 0 0 10px rgba(255, 180, 90, .25);
+  padding-bottom: 2px; transition: transform .1s steps(1);
+}
+.look-b .listen-link:hover, .look-b .listen-link:focus-visible { transform: translateY(-2px); }
+.look-b .listen-link:active { transform: translateY(1px); box-shadow: inset 0 -1px 0 var(--c2); }
+/* 12/10: 아이콘 줄이 넓어 보여 상자 36→32px, 아이콘 사이 10→6px. 라벨과 첫 아이콘 사이만 조금 더 띄워 아이콘 셋을 한 묶음으로 */
+.look-b .listen { gap: 6px; }
+.look-b .listen-link { width: 32px; height: 32px; }
+.look-b .listen-link svg { width: 16px; height: 16px; }
+.look-b .listen-label { margin-right: 4px; }
 
 /* ----- B. 픽셀 포인트: 밝은 종이 바탕 유지, 라벨·숫자·버튼·곡명·가수명은 픽셀. 안내 문장은 읽기 쉬운 기본 글꼴 ----- */
 .look-b body {

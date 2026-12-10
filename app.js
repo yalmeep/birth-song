@@ -88,14 +88,15 @@ const STR = {
     party4: '자, 촛불 끄자. 후—',
     party5: '생일 축하해!',
     partyNoPreview: (date, meta) => `${date}, ${meta || '이 노래가 나왔어.'} 생일 축하해!`,
-    listen: '전곡 듣기', apple: 'Apple Music에서 듣기', spotify: 'Spotify에서 찾기', youtube: 'YouTube에서 보기',
+    // 12/10: '전곡 듣기' → 여기서 들려주는 게 아니라 앱으로 연결만 한다는 뜻으로
+    listen: '앱에서 듣기↗', apple: 'Apple Music에서 듣기', spotify: 'Spotify에서 찾기', youtube: 'YouTube에서 보기',
     albumArt: (t) => `${t} 앨범 이미지`,
     pickSong: (t) => `${t} 대표곡으로 보기`,
     noArtist: '아티스트 정보 없음',
-    listNone: (date, adj) => `${date} 앞뒤 ${FALLBACK_DAYS}일 동안 발매일이 등록된 ${adj}곡이 없어요. 다른 국가를 골라 보세요.`,
+    listNone: (date, adj) => `${date}에 나온 ${adj}곡은 없어요. 다른 국가를 골라 보세요.`,
     listNearest: (req, adj, shown) => `${req}에 나온 ${adj}곡이 없어, 가장 가까운 ${shown} 곡을 보여 드려요.`,
     listExact: (date, adj) => `${date}에 나온 ${adj}노래 · 유명한 순 · 누르면 위 LP로 올라가요`,
-    listOnly: ' (위 대표곡 말고 다른 곡은 없어요)',
+    listOnlyHero: (date, adj) => `${date}에 나온 ${adj}곡은 위 대표곡뿐이에요.`,
     less: '접기 ▴', more: (n) => `더보기 (${n}곡) ▾`,
     noResult: (date) => `${date} 앞뒤 ${FALLBACK_DAYS}일 동안 발매일이 등록된 곡을 찾지 못했어요.`,
     noResultHint: '다른 날짜를 입력해 보세요. 최근 날짜일수록 등록된 곡이 많아요.',
@@ -146,14 +147,14 @@ const STR = {
     party4: "Let's blow out the candles. Whoosh—",
     party5: 'Happy birthday!',
     partyNoPreview: (date, meta) => `${date}: ${meta || 'this song came out.'} Happy birthday!`,
-    listen: 'Full song', apple: 'Listen on Apple Music', spotify: 'Find on Spotify', youtube: 'Watch on YouTube',
+    listen: 'Listen on↗', apple: 'Listen on Apple Music', spotify: 'Find on Spotify', youtube: 'Watch on YouTube',
     albumArt: (t) => `${t} album art`,
     pickSong: (t) => `Put ${t} on the record`,
     noArtist: 'Unknown artist',
-    listNone: (date, adj) => `No ${adj}songs with a release date within ${FALLBACK_DAYS} days of ${date}. Try another country.`,
+    listNone: (date, adj) => `No ${adj}songs released ${date}. Try another country.`,
     listNearest: (req, adj, shown) => `No ${adj}songs on ${req}, so here are songs from the closest date, ${shown}.`,
     listExact: (date, adj) => `${adj}songs released ${date} · most popular first · tap to put one on the record`,
-    listOnly: ' (no other songs besides the one above)',
+    listOnlyHero: (date, adj) => `The song above is the only ${adj}song released ${date}.`,
     less: 'Show less ▴', more: (n) => `Show ${n} more ▾`,
     noResult: (date) => `No songs with a release date within ${FALLBACK_DAYS} days of ${date}.`,
     noResultHint: 'Try another date. Recent dates have more songs.',
@@ -420,6 +421,21 @@ function regionQuery(ids) {
 }
 
 /** 날짜 ±FALLBACK_DAYS일(미래 제외)의 곡 원본 + 국가 분류 조회 */
+/**
+ * 4개 국가(미국·한국·일본·유럽) 곡만 남기고, 곡마다 국가를 하나로 정함 (12/10 요청: 4개 국가 합계 = 전체)
+ * - 어느 국가에도 속하지 않는 곡(기타)은 결과·곡 수에서 모두 뺌
+ * - 여러 국가에 걸친 곡(합작 등)은 미국 → 한국 → 일본 → 유럽 순으로 하나만
+ */
+const MAIN_REGIONS = Object.keys(REGIONS).filter((k) => k !== 'all');
+function keepMainRegions(raw) {
+  const all = [];
+  for (const s of raw.all) {
+    const main = MAIN_REGIONS.find((k) => s.regions.has(k));
+    if (main) all.push({ ...s, regions: new Set([main]) });
+  }
+  return { ...raw, all };
+}
+
 async function fetchRaw(iso) {
   const today = todayLocal();
   const todayIso = toISO(today.y, today.m, today.d);
@@ -431,21 +447,24 @@ async function fetchRaw(iso) {
   // 저장 키에 마지막 날짜를 넣음: 최근 날짜는 하루 지나면 범위가 늘어나므로 새로 조회
   const cacheKey = `raw:${iso}:${dates[dates.length - 1]}`;
   const saved = cacheGet(cacheKey);
-  if (saved?.all) return restoreRaw(saved);
+  if (saved?.all) return keepMainRegions(restoreRaw(saved));
   const data = await sparql(buildQuery(dates));
   const all = groupRows(data.results.bindings);
   const regions = await fetchRegions(all.map((s) => s.id));
   for (const s of all) s.regions = regions[s.id] || new Set();
   const raw = { iso, all };
   rememberRaw(cacheKey, raw);
-  return raw;
+  return keepMainRegions(raw);
 }
 
-/** 국가 필터별 곡 수 (입력한 날짜 기준) */
-function countByRegion(raw) {
+/**
+ * 국가 필터별 곡 수: 결과로 보여 주는 날짜 기준 (그날이 없어 가까운 날짜를 보여 주면 그 날짜).
+ * 목록에는 위 대표곡이 빠지므로 excludeId(대표곡)도 세지 않는다.
+ */
+function countByRegion(raw, date = raw.iso, excludeId = null) {
   const counts = Object.fromEntries(Object.keys(REGIONS).map((k) => [k, 0]));
   for (const s of raw.all) {
-    if (s.date !== raw.iso) continue;
+    if (s.date !== date || s.id === excludeId) continue;
     counts.all++;
     for (const r of s.regions) if (r in counts) counts[r]++;
   }
@@ -457,7 +476,7 @@ function countByRegion(raw) {
  * 그날 곡이 없으면 앞뒤 FALLBACK_DAYS일 안에서 가장 가까운 날짜 결과.
  * @returns {{ requested, region, shownDate, exact, songs }}
  */
-async function pickSongs(raw, reg) {
+async function pickSongs(raw, reg, onlyDate = null) {
   const iso = raw.iso;
   const pool = reg === 'all' ? raw.all : raw.all.filter((s) => s.regions.has(reg));
 
@@ -468,7 +487,10 @@ async function pickSongs(raw, reg) {
   }
 
   let shownDate = null;
-  if (byDate.has(iso)) {
+  if (onlyDate) {
+    // 국가별 목록은 위 대표곡과 같은 날짜만 (다른 날짜 곡이 섞이지 않게)
+    shownDate = byDate.has(onlyDate) ? onlyDate : null;
+  } else if (byDate.has(iso)) {
     shownDate = iso;
   } else {
     // 가까운 날짜 우선, 거리가 같으면 이전 날짜 우선
@@ -904,15 +926,16 @@ function renderList() {
   const others = r.songs.filter((s) => s.id !== lastResult.hero.id);
   const adj = r.region === 'all' ? '' : t('regionAdj')[r.region];
   els.songs.innerHTML = '';
-  if (!r.shownDate) {
-    els.listStatus.textContent = t('listNone', formatDate(r.requested), adj);
+  if (!others.length) {
+    // 보여 줄 곡이 없으면(국가 옆 숫자 0) 더 찾지 않고 없다는 안내만. 위 대표곡이 그 나라 곡이면 '대표곡뿐'
+    const heroInRegion = r.region === 'all' || lastResult.hero.regions?.has(r.region);
+    els.listStatus.textContent = t(heroInRegion ? 'listOnlyHero' : 'listNone', formatDate(lastResult.shownDate), adj);
   } else if (!r.exact) {
     els.listStatus.textContent = t('listNearest', formatDate(r.requested), adj, formatDate(r.shownDate));
   } else {
     els.listStatus.textContent = cap(t('listExact', formatDate(r.shownDate), adj));
   }
-  if (r.shownDate && !others.length) els.listStatus.textContent += t('listOnly');
-  others.forEach((s) => els.songs.appendChild(renderSong(s, r.songs.indexOf(s) + 1)));
+  others.forEach((s, i) => els.songs.appendChild(renderSong(s, i + 1))); // 위 대표곡을 뺀 목록 안에서 1번부터
   setListOpen(false);
 }
 
@@ -929,16 +952,18 @@ function selectHero(song) {
   lastResult.hero = song;
   renderHero(song);
   renderList();
+  updateRegionCounts(lastRaw); // 대표곡이 바뀌면 국가별 곡 수도 다시
   syncUrl(lastResult.requested);
   els.shareMsg.hidden = true;
   els.hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function updateRegionCounts(raw) {
-  const counts = raw ? countByRegion(raw) : null;
+  const counts = raw && lastResult ? countByRegion(raw, lastResult.shownDate, lastResult.hero.id) : null;
   els.regionInputs.forEach((input) => {
     const c = input.parentElement.querySelector('.count');
-    c.textContent = counts ? counts[input.value] : '';
+    const n = counts ? counts[input.value] : null;
+    c.textContent = n === null ? '' : n > MAX_SONGS ? `${MAX_SONGS}+` : n; // 목록은 유명한 순 최대 MAX_SONGS곡
   });
 }
 
@@ -975,6 +1000,7 @@ function renderResult(all, list, preferId = null) {
   renderHero(all.hero);
   els.explore.hidden = false;
   renderList();
+  updateRegionCounts(lastRaw);
   els.actions.hidden = false;
   els.share.hidden = false;
 }
@@ -1012,9 +1038,8 @@ async function search(iso, preferId = null) {
     const raw = await fetchRaw(iso);
     if (seq !== requestSeq) return;
     lastRaw = raw;
-    updateRegionCounts(raw);
     const all = await previewFirst(await pickSongs(raw, 'all'));
-    const list = region === 'all' ? all : await previewFirst(await pickSongs(raw, region));
+    const list = region === 'all' ? all : await previewFirst(await pickSongs(raw, region, all.shownDate));
     if (seq !== requestSeq) return;
     renderResult(all, list, preferId);
     syncUrl(iso);
@@ -1038,10 +1063,16 @@ async function onRegionChange() {
   if (!lastRaw || !lastResult) return;
   const seq = ++requestSeq;
   syncUrl(lastRaw.iso);
+  // 숫자가 0인 국가: 조회·로딩 없이 바로 '없어요' 안내
+  if (region !== 'all' && countByRegion(lastRaw, lastResult.shownDate, lastResult.hero.id)[region] === 0) {
+    listResult = { requested: lastRaw.iso, region, shownDate: null, exact: false, songs: [] };
+    renderList();
+    return;
+  }
   els.songs.innerHTML = '<li class="skeleton"></li>'.repeat(3);
   els.more.hidden = true;
   try {
-    const r = region === 'all' ? lastResult : await previewFirst(await pickSongs(lastRaw, region));
+    const r = region === 'all' ? lastResult : await previewFirst(await pickSongs(lastRaw, region, lastResult.shownDate));
     if (seq !== requestSeq) return;
     listResult = r;
     renderList();
