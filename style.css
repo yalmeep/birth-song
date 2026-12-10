@@ -212,6 +212,7 @@ button { font: inherit; cursor: pointer; }
 .listen-link svg { width: 18px; height: 18px; display: block; }
 .listen-link.apple svg { fill: #fa243c; }   /* Apple Music 브랜드 색 */
 .listen-link.spotify svg { fill: #1db954; } /* Spotify 브랜드 색 */
+.listen-link.youtube svg { fill: #ff0000; } /* YouTube 브랜드 색 (12/10) */
 
 /* ----- 다른 곡 목록 ----- */
 .more { margin-top: 10px; }

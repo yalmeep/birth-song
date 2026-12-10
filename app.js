@@ -74,7 +74,7 @@ const STR = {
     previewAlbum: (t) => `앨범 수록곡 "${t}" 30초 미리 듣기`,
     previewFail: '재생하지 못했어요. Apple Music 링크로 들어 보세요.',
     previewNone: '이 곡은 미리 듣기를 찾지 못했어요.',
-    listen: '전곡 듣기', apple: 'Apple Music에서 듣기', spotify: 'Spotify에서 찾기',
+    listen: '전곡 듣기', apple: 'Apple Music에서 듣기', spotify: 'Spotify에서 찾기', youtube: 'YouTube에서 보기',
     albumArt: (t) => `${t} 앨범 이미지`,
     pickSong: (t) => `${t} 대표곡으로 보기`,
     noArtist: '아티스트 정보 없음',
@@ -120,7 +120,7 @@ const STR = {
     previewAlbum: (t) => `30-second preview of “${t}” from the album`,
     previewFail: 'Couldn’t play it. Try the Apple Music link.',
     previewNone: 'No preview found for this song.',
-    listen: 'Full song', apple: 'Listen on Apple Music', spotify: 'Find on Spotify',
+    listen: 'Full song', apple: 'Listen on Apple Music', spotify: 'Find on Spotify', youtube: 'Watch on YouTube',
     albumArt: (t) => `${t} album art`,
     pickSong: (t) => `Put ${t} on the record`,
     noArtist: 'Unknown artist',
@@ -231,6 +231,8 @@ const SPARQL_PREFIXES = [
   'PREFIX wdt: <http://www.wikidata.org/prop/direct/>',
   'PREFIX p: <http://www.wikidata.org/prop/>',
   'PREFIX psv: <http://www.wikidata.org/prop/statement/value/>',
+  'PREFIX ps: <http://www.wikidata.org/prop/statement/>',
+  'PREFIX pq: <http://www.wikidata.org/prop/qualifier/>',
   'PREFIX wikibase: <http://wikiba.se/ontology#>',
   'PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>',
 ].join('\n') + '\n';
@@ -623,6 +625,45 @@ function heroKicker(song) {
 const ICON_SPOTIFY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>';
 const ICON_APPLE_MUSIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043a5.022 5.022 0 00-1.877-.726 10.496 10.496 0 00-1.564-.15c-.04-.003-.083-.01-.124-.013H5.986c-.152.01-.303.017-.455.026-.747.043-1.49.123-2.193.4-1.336.53-2.3 1.452-2.865 2.78-.192.448-.292.925-.363 1.408-.056.392-.088.785-.1 1.18 0 .032-.007.062-.01.093v12.223c.01.14.017.283.027.424.05.815.154 1.624.497 2.373.65 1.42 1.738 2.353 3.234 2.801.42.127.856.187 1.293.228.555.053 1.11.06 1.667.06h11.03a12.5 12.5 0 001.57-.1c.822-.106 1.596-.35 2.295-.81a5.046 5.046 0 001.88-2.207c.186-.42.293-.87.37-1.324.113-.675.138-1.358.137-2.04-.002-3.8 0-7.595-.003-11.393zm-6.423 3.99v5.712c0 .417-.058.827-.244 1.206-.29.59-.76.962-1.388 1.14-.35.1-.706.157-1.07.173-.95.045-1.773-.6-1.943-1.536a1.88 1.88 0 011.038-2.022c.323-.16.67-.25 1.018-.324.378-.082.758-.153 1.134-.24.274-.063.457-.23.51-.516a.904.904 0 00.02-.193c0-1.815 0-3.63-.002-5.443a.725.725 0 00-.026-.185c-.04-.15-.15-.243-.304-.234-.16.01-.318.035-.475.066-.76.15-1.52.303-2.28.456l-2.325.47-1.374.278c-.016.003-.032.01-.048.013-.277.077-.377.203-.39.49-.002.042 0 .086 0 .13-.002 2.602 0 5.204-.003 7.805 0 .42-.047.836-.215 1.227-.278.64-.77 1.04-1.434 1.233-.35.1-.71.16-1.075.172-.96.036-1.755-.6-1.92-1.544-.14-.812.23-1.685 1.154-2.075.357-.15.73-.232 1.108-.31.287-.06.575-.116.86-.177.383-.083.583-.323.6-.714v-.15c0-2.96 0-5.922.002-8.882 0-.123.013-.25.042-.37.07-.285.273-.448.546-.518.255-.066.515-.112.774-.165.733-.15 1.466-.296 2.2-.444l2.27-.46c.67-.134 1.34-.27 2.01-.403.22-.043.442-.088.663-.106.31-.025.523.17.554.482.008.073.012.148.012.223.002 1.91.002 3.822 0 5.732z"/></svg>';
 
+// YouTube: Simple Icons 13.21 (12/10 추가)
+const ICON_YOUTUBE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>';
+
+/**
+ * YouTube 연결 (12/10)
+ * - Wikidata에 곡의 YouTube 영상 ID(P1651, 대부분 공식 MV)가 있으면 그 영상으로 바로 연결
+ * - 없으면 곡명+가수 YouTube 검색 결과로 연결 (처음 그릴 때는 검색 링크, 영상 ID를 찾으면 바꿔 끼움)
+ * - YouTube Music 검색 링크는 일부 브라우저에서 Premium 가입 페이지로 넘어가 일반 YouTube로 변경
+ * - 영상이 여러 개면 (공식 MV, 댄스 버전, 일본어 버전 등) ① Wikidata '우선' 표시 → ② 조회수 많은 순 → ③ 먼저 올라온 순
+ *   예: BTS "No More Dream" → 공식 MV (1.9억 회, 2013-06-12). 댄스 버전(6,400만 회)·일본어 버전 대신
+ * - 찾은 결과(없음 포함)는 브라우저에 저장. 네트워크 실패는 저장하지 않고 다음에 다시 조회
+ */
+function youtubeSearchUrl(song) {
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${song.title} ${artistNames(song, 1)}`.trim())}`;
+}
+const youtubeCache = new Map();
+function getYouTubeId(song) {
+  if (!youtubeCache.has(song.id)) {
+    const saved = cacheGet(`video:${song.id}`);
+    const job = saved !== null
+      ? Promise.resolve(saved || null)
+      : sparql(`SELECT ?y ?rank ?views ?date WHERE {
+  wd:${song.id} p:P1651 ?st . ?st ps:P1651 ?y ; wikibase:rank ?rank .
+  OPTIONAL { ?st pq:P5436 ?views } OPTIONAL { ?st pq:P577 ?date }
+} LIMIT 50`).then((data) => {
+        const rows = (data.results?.bindings || [])
+          .filter((b) => /^[\w-]{11}$/.test(b.y.value) && !b.rank.value.endsWith('DeprecatedRank'))
+          .map((b) => ({ id: b.y.value, preferred: b.rank.value.endsWith('PreferredRank') ? 1 : 0,
+            views: Number(b.views?.value || 0), date: b.date?.value || '9999' }));
+        rows.sort((a, b) => b.preferred - a.preferred || b.views - a.views || a.date.localeCompare(b.date));
+        const id = rows[0]?.id || '';
+        cacheSet(`video:${song.id}`, id);
+        return id || null;
+      });
+    youtubeCache.set(song.id, job.catch(() => { youtubeCache.delete(song.id); return null; }));
+  }
+  return youtubeCache.get(song.id);
+}
+
 // Spotify: Wikidata에 Spotify 곡 ID가 있는 곡이 거의 없어(전체 약 2.4만 개) 곡명+가수 검색 결과로 연결
 function spotifySearchUrl(song) {
   return `https://open.spotify.com/search/${encodeURIComponent(`${song.title} ${artistNames(song, 1)}`.trim())}`;
@@ -665,10 +706,17 @@ function renderHero(song) {
         <span class="listen-label">${t('listen')}</span>
         <a id="apple" class="listen-link apple" target="_blank" rel="noopener" aria-label="${t('apple')}" title="Apple Music" hidden>${ICON_APPLE_MUSIC}</a>
         <a id="spotify" class="listen-link spotify" target="_blank" rel="noopener" aria-label="${t('spotify')}" title="Spotify" href="${spotifySearchUrl(song)}">${ICON_SPOTIFY}</a>
+        <a id="youtube" class="listen-link youtube" target="_blank" rel="noopener" aria-label="${t('youtube')}" title="YouTube" href="${youtubeSearchUrl(song)}">${ICON_YOUTUBE}</a>
       </div>
     </div>
     </div>`;
   const myId = song.id;
+  getYouTubeId(song).then((vid) => {
+    if (!vid || lastResult?.hero?.id !== myId) return; // 영상 없음 → 검색 링크 그대로
+    const a = $('youtube');
+    a.href = `https://www.youtube.com/watch?v=${vid}`;
+    a.dataset.video = vid;
+  });
   getMedia(song).then((m) => {
     if (lastResult?.hero?.id !== myId) return; // 그새 다른 곡으로 바뀜
     const label = els.hero.querySelector('.lp-label');
