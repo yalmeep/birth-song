@@ -531,3 +531,8 @@ html.look-b {
 /* 픽셀 스타일(look-b)·화면 분리에 맞춤: 입력 카드와 같은 계단 테두리, 결과 화면에서는 숨김 */
 .look-b .loading { background-clip: padding-box; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; filter: drop-shadow(4px 4px 0 rgba(18, 8, 8, .25)); }
 [data-view="result"] .loading { display: none; }
+
+/* 가까운 날 안내 (12/10): 입력칸 바로 아래 작은 한 줄, 앞에 ↔ (앞뒤 날짜) 표시 */
+.date-hint { margin: 10px 0 0; font-size: 12px; color: var(--muted); word-break: keep-all; text-wrap: balance; } /* 좁은 화면에서 두 줄이 되면 줄 길이를 고르게 */
+.date-hint::before { content: '↔ '; color: var(--wine, var(--ink)); font-weight: 700; }
+.look-b .date-hint { font-family: var(--px); font-size: 11px; }
