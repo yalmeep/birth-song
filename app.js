@@ -53,20 +53,23 @@ const STR = {
     dateLegend: '날짜 입력', year: '연', month: '월', day: '일', calendar: '달력에서 선택',
     submit: '탄생곡 찾기', share: '결과 공유하기', again: '다른 날짜 찾기',
     exploreTitle: '다른 곡 더 찾아보기', regionLegend: '국가별 보기',
-    footer: '곡 정보: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0, <a href="https://qlever.dev" target="_blank" rel="noopener">QLever</a>로 조회) · 앨범 이미지·미리 듣기: <a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Apple iTunes Search API</a> · 아이콘: <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a><br>Wikidata에 일(日) 단위 발매일이 등록된 곡·앨범만 찾을 수 있어요.',
+    footer: '곡 정보: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0, <a href="https://qlever.dev" target="_blank" rel="noopener">QLever</a>로 조회) · 앨범 이미지·미리 듣기: <a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Apple iTunes Search API</a> · 아이콘: <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a> · 픽셀 글꼴: <a href="https://galmuri.quiple.dev" target="_blank" rel="noopener">Galmuri</a> (OFL)<br>Wikidata에 일(日) 단위 발매일이 등록된 곡·앨범만 찾을 수 있어요.',
     region: { all: '전체', us: '미국', kr: '한국', jp: '일본', eu: '유럽' },
     regionAdj: { us: '미국 ', kr: '한국 ', jp: '일본 ', eu: '유럽 ' },
     types: { Q7366: '노래', Q134556: '싱글', Q169930: 'EP', Q208569: '정규 앨범', Q482994: '앨범' },
     date: (y, m, d) => `${y}년 ${m}월 ${d}일`,
     errEmpty: '연, 월, 일을 모두 입력해 주세요.',
     errNum: '숫자만 입력해 주세요.',
-    errYear: '연도는 4자리로 입력해 주세요. (예: 1995)',
+    errYear: '연도는 4자리로 입력해 주세요. (예: 1994)',
     errMonth: (m) => `${m}월은 없는 달이에요. 1~12 사이로 입력해 주세요.`,
     errDay: (y, m, d, last) => `${y}년 ${m}월 ${d}일은 존재하지 않는 날짜예요. ${m}월은 ${last}일까지 있어요.`,
     errFuture: '아직 오지 않은 날짜예요. 오늘 이전 날짜를 입력해 주세요.',
     errMin: (y) => `${y}년 이후 날짜를 입력해 주세요.`,
     heroLabel: '나의 인생곡을 들어봐!', // 포스터 날짜 위 문구 (12/8: song for you! → 날짜·노래 맥락 강조)
     loading: '그날 나온 노래를 찾고 있어요… (처음 찾는 날짜는 10초 넘게 걸릴 수 있어요)',
+    // 로딩 화면 문구 (12/10, 지수): 몇 초마다 바뀜
+    loadingMsgs: ['음반을 뒤적이는 중', '그날의 LP를 꺼내는 중', '바늘을 올리는 중', '먼지를 털어 내는 중'],
+    loadingTip: '처음 찾는 날짜는 10초 넘게 걸릴 수 있어요',
     nearest: (n, after) => `가장 가까운 날(${n}일 ${after ? '뒤' : '전'})의 탄생곡`,
     releasedOn: (date) => `발매일 ${date}`,
     play: '30초 미리 듣기', pause: '일시 정지',
@@ -74,6 +77,16 @@ const STR = {
     previewAlbum: (t) => `앨범 수록곡 "${t}" 30초 미리 듣기`,
     previewFail: '재생하지 못했어요. Apple Music 링크로 들어 보세요.',
     previewNone: '이 곡은 미리 듣기를 찾지 못했어요.',
+    // 파티 장면 대화창 (12/10 시안)
+    partyIdle: '▶ 누르면 파티가 시작돼!',
+    partyFinding: '파티 준비 중…',
+    party1: (date) => `${date}, 이 노래가 세상에 나왔어.`,
+    party2: (artist, title) => (artist ? `${artist}의 〈${title}〉!` : `〈${title}〉!`),
+    party3Same: '너랑 같은 날 태어난 노래야.',
+    party3Near: '네 날이랑 가장 가까운 날 나온 노래야.',
+    party4: '자, 촛불 끄자. 후—',
+    party5: '생일 축하해!',
+    partyNoPreview: (date, meta) => `${date}, ${meta || '이 노래가 나왔어.'} 생일 축하해!`,
     listen: '전곡 듣기', apple: 'Apple Music에서 듣기', spotify: 'Spotify에서 찾기', youtube: 'YouTube에서 보기',
     albumArt: (t) => `${t} 앨범 이미지`,
     pickSong: (t) => `${t} 대표곡으로 보기`,
@@ -99,20 +112,22 @@ const STR = {
     dateLegend: 'Enter a date', year: 'Year', month: 'Month', day: 'Day', calendar: 'Pick from calendar',
     submit: 'Find my song', share: 'Share', again: 'Try another date',
     exploreTitle: 'More songs from that day', regionLegend: 'Filter by country',
-    footer: 'Song data: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0, via <a href="https://qlever.dev" target="_blank" rel="noopener">QLever</a>) · Album art & previews: <a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Apple iTunes Search API</a> · Icons: <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a><br>Only songs and albums with an exact release date on Wikidata can be found.',
+    footer: 'Song data: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (CC0, via <a href="https://qlever.dev" target="_blank" rel="noopener">QLever</a>) · Album art & previews: <a href="https://performance-partners.apple.com/search-api" target="_blank" rel="noopener">Apple iTunes Search API</a> · Icons: <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a> · Pixel font: <a href="https://galmuri.quiple.dev" target="_blank" rel="noopener">Galmuri</a> (OFL)<br>Only songs and albums with an exact release date on Wikidata can be found.',
     region: { all: 'All', us: 'United States', kr: 'Korea', jp: 'Japan', eu: 'Europe' },
     regionAdj: { us: 'US ', kr: 'Korean ', jp: 'Japanese ', eu: 'European ' },
     types: { Q7366: 'Song', Q134556: 'Single', Q169930: 'EP', Q208569: 'Studio album', Q482994: 'Album' },
     date: (y, m, d) => `${monthEn(m)} ${d}, ${y}`,
     errEmpty: 'Please enter the year, month and day.',
     errNum: 'Please use numbers only.',
-    errYear: 'Enter the year with 4 digits (e.g. 1995).',
+    errYear: 'Enter the year with 4 digits (e.g. 1994).',
     errMonth: (m) => `There’s no month ${m}. Enter a month from 1 to 12.`,
     errDay: (y, m, d, last) => `${monthEn(m)} ${d}, ${y} doesn’t exist. ${monthEn(m)} has ${last} days.`,
     errFuture: 'That date hasn’t come yet. Enter today or an earlier date.',
     errMin: (y) => `Please enter a date from ${y} onward.`,
     heroLabel: 'listen to my life song!',
     loading: 'Looking for songs released that day… (a new date can take over 10 seconds)',
+    loadingMsgs: ['Digging through the records', 'Pulling out that day’s LP', 'Dropping the needle', 'Dusting off the vinyl'],
+    loadingTip: 'A new date can take over 10 seconds',
     nearest: (n, after) => `Closest date: ${n} day${n > 1 ? 's' : ''} ${after ? 'later' : 'earlier'}`,
     releasedOn: (date) => `Released ${date}`,
     play: 'Play 30-second preview', pause: 'Pause',
@@ -120,6 +135,15 @@ const STR = {
     previewAlbum: (t) => `30-second preview of “${t}” from the album`,
     previewFail: 'Couldn’t play it. Try the Apple Music link.',
     previewNone: 'No preview found for this song.',
+    partyIdle: 'Press ▶ to start the party!',
+    partyFinding: 'Getting the party ready…',
+    party1: (date) => `This song came out on ${date}.`,
+    party2: (artist, title) => (artist ? `“${title}” by ${artist}!` : `“${title}”!`),
+    party3Same: 'It was born on your day.',
+    party3Near: 'It came out closest to your day.',
+    party4: "Let's blow out the candles. Whoosh—",
+    party5: 'Happy birthday!',
+    partyNoPreview: (date, meta) => `${date}: ${meta || 'this song came out.'} Happy birthday!`,
     listen: 'Full song', apple: 'Listen on Apple Music', spotify: 'Find on Spotify', youtube: 'Watch on YouTube',
     albumArt: (t) => `${t} album art`,
     pickSong: (t) => `Put ${t} on the record`,
@@ -151,6 +175,23 @@ const els = {
   hero: $('hero'), more: $('more'), audio: $('audio'),
   explore: $('explore'), listStatus: $('list-status'),
 };
+
+/* ----- 화면 전환 (12/10 승지 요청: 날짜 입력 화면과 결과 화면 분리) -----
+ * input: 소개 + 날짜 입력만 / result: 위쪽 로고·KO/EN 띠 + 결과만. 돌아가기는 아래 '다른 날짜 찾기'로 통일 (위 '◀ 날짜 바꾸기'는 모바일에서 눈에 안 띄어 12/10 삭제)
+ * 입력 → 결과로 갈 때 방문 기록을 하나 쌓아, 휴대폰 뒤로 가기로도 입력 화면에 돌아오게 함 */
+function setView(view) {
+  if (document.body.dataset.view === view) return;
+  document.body.dataset.view = view;
+  if (view === 'input') { stopAudio(); els.result.hidden = true; }
+  window.scrollTo(0, 0);
+}
+/** 입력 화면으로. 입력 → 결과로 들어온 경우면 브라우저 뒤로 가기와 같게 (기록이 겹치지 않게) */
+function goInput({ clear = false } = {}) {
+  if (clear) [els.year, els.month, els.day].forEach((i) => { i.value = ''; });
+  if (history.state?.fromInput) { history.back(); return; } // popstate에서 setView('input')
+  history.replaceState(null, '', region === 'all' ? location.pathname : `${location.pathname}?country=${region}`);
+  setView('input');
+}
 
 let lastResult = null;   // 대표곡 영역: { requested, shownDate, exact, songs, top, hero } (국가 '전체' 기준)
 let listResult = null;   // 다른 곡 목록 영역: 선택한 국가 기준 pickSongs 결과
@@ -545,8 +586,19 @@ function showFormError(msg) {
 
 let redrawStatus = null; // 언어를 바꾸면 지금 안내(로딩·결과 없음·오류)를 그 언어로 다시 그림
 function setLoading(iso) {
-  redrawStatus = () => { els.status.innerHTML = `<h2>${formatDate(iso)}</h2><p>${t('loading')}</p><div class="skeleton poster-skeleton"></div>`; };
   stopAudio();
+  // 12/10 (지수): 입력 화면에서 찾으면 화면은 그대로 두고 입력 아래 픽셀 로딩만 보여 줌. 다 찾으면 결과 화면으로 (search 끝)
+  // 결과 화면에서 다시 찾는 경우(앞으로 가기 등)는 원래대로 결과 화면 안 스켈레톤
+  if (document.body.dataset.view === 'input') {
+    redrawStatus = () => { LoadingScreen.show(`${formatDate(iso)} · ${t('loading')}`, t('loadingMsgs'), t('loadingTip')); }; // 언어를 바꾸면 글자도 바뀜
+    els.result.hidden = true;
+    els.status.hidden = true;
+    els.status.innerHTML = '';
+    redrawStatus();
+    els.submit.disabled = true;
+    return;
+  }
+  redrawStatus = () => { els.status.innerHTML = `<h2>${formatDate(iso)}</h2><p>${t('loading')}</p><div class="skeleton poster-skeleton"></div>`; };
   els.result.hidden = false;
   els.actions.hidden = true;
   els.shareMsg.hidden = true;
@@ -597,6 +649,7 @@ function setPlaying(on) {
     b.querySelector('.play-icon').textContent = on ? '❚❚' : '▶';
   }
   updateProgress();
+  party?.refresh();
 }
 
 // 재생 바: 채움 + 남은 시간 (미리 듣기는 30초)
@@ -611,6 +664,7 @@ function updateProgress() {
   if (fill) fill.style.width = `${pct}%`;
   const time = els.hero.querySelector('.bar-time');
   if (time) time.textContent = `${pos > 0 ? '-' : ''}0:${String(left).padStart(2, '0')}`;
+  party?.refresh();
 }
 
 function heroKicker(song) {
@@ -669,6 +723,66 @@ function spotifySearchUrl(song) {
   return `https://open.spotify.com/search/${encodeURIComponent(`${song.title} ${artistNames(song, 1)}`.trim())}`;
 }
 
+/* ---------- 파티 장면 (12/10 시안, party.js) ---------- */
+// 한국어 조사 '로/으로': 받침 없거나 ㄹ 받침이면 '로' (싱글로, EP로), 그 외 '으로' (앨범으로)
+function josaRo(word) {
+  const c = word.charCodeAt(word.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return '로';
+  const jong = (c - 0xac00) % 28;
+  return jong === 0 || jong === 8 ? '로' : '으로';
+}
+/** 곡 설명 대사 (포스터의 'KR 싱글' 줄 대신). 예: "한국에서 싱글로 나왔어." / "Released as a single in Korea." */
+function partyMeta(song) {
+  const places = [...song.regions].filter((k) => REGIONS[k] && k !== 'all').map((k) => STR[lang].region[k]);
+  const type = typeName(song);
+  const isSong = song.typeId === 'Q7366';
+  if (lang === 'en') {
+    const where = places.length ? ` in ${places.map((n) => (n.startsWith('United') ? `the ${n}` : n)).join(' and ')}` : '';
+    if (type && !isSong) {
+      const word = type === 'EP' ? 'EP' : type.toLowerCase();
+      return `Released as ${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}${where}.`;
+    }
+    return where ? `Released${where}.` : '';
+  }
+  const where = places.length ? `${places.join(', ')}에서 ` : '';
+  if (type && !isSong) return `${where}${type}${josaRo(type)} 나왔어.`;
+  return where ? `${where}나온 노래야.` : '';
+}
+
+let party = null;
+let partyPreview = null; // null: 찾는 중, true: 미리 듣기 있음, false: 없음
+function mountParty(song) {
+  party?.destroy();
+  partyPreview = null;
+  if (!window.Party) { party = null; return; }
+  const date = formatDate(song.date);
+  const same = !lastResult || song.date === lastResult.requested;
+  party = window.Party.mount(els.hero, {
+    state: () => {
+      const a = els.audio;
+      const has = !!a.getAttribute('src');
+      return {
+        t: has ? a.currentTime || 0 : 0,
+        dur: Number.isFinite(a.duration) ? a.duration : PREVIEW_SEC,
+        playing: has && !a.paused,
+        started: has && (a.currentTime > 0 || !a.paused),
+        preview: partyPreview,
+      };
+    },
+    lines: () => ({
+      idle: t('partyIdle'),
+      finding: t('partyFinding'),
+      noPreview: t('partyNoPreview', date, partyMeta(song)),
+      l1: t('party1', date),
+      l2: t('party2', artistNames(song, 2), songTitle(song)),
+      meta: partyMeta(song),
+      l3: t(same ? 'party3Same' : 'party3Near'),
+      l4: t('party4'),
+      l5: t('party5'),
+    }),
+  });
+}
+
 function renderHero(song) {
   stopAudio();
   els.hero.hidden = false;
@@ -684,10 +798,13 @@ function renderHero(song) {
       <div class="light" aria-hidden="true">
         <i class="lamp"></i><i class="beam"></i><i class="floor"></i>
       </div>
+      <div class="party" aria-hidden="true"><canvas></canvas></div>
       <div class="lp" aria-hidden="true">
         <div class="lp-label"><span class="lp-fallback">♪</span></div>
       </div>
       <div class="tonearm" aria-hidden="true"></div>
+      <!-- 고양이 말풍선 (12/10 시안): 위치는 party.js가 고양이 옆에 맞춤 -->
+      <p class="bubble" aria-hidden="true"><span class="bubble-line"></span><i class="bubble-next">▼</i></p>
     </div>
     <!-- LP 바로 아래 재생 바: 버튼 + 진행 바 + 남은 시간 -->
     <div id="player-bar" class="player-bar" hidden>
@@ -695,9 +812,10 @@ function renderHero(song) {
       <div class="bar-track" aria-hidden="true"><i class="bar-fill"></i></div>
       <span class="bar-time">0:30</span>
     </div>
+
     <div class="poster-band poster-body">
     ${heroKicker(song) ? `<p class="poster-kicker">● ${heroKicker(song)}</p>` : ''}
-    <p class="poster-meta">${[...song.regions].filter((k) => REGIONS[k] && k !== 'all').map((k) => REGIONS[k].code).concat(escapeHtml(typeName(song))).join(' ')}</p>
+    <!-- 12/10: 곡 설명(KR 싱글 등) 줄 삭제 → 고양이 말풍선 대사로 설명 -->
     <h3 class="poster-title${title.length > 30 ? ' xlong' : title.length > 16 ? ' long' : ''}">${escapeHtml(title)}</h3>
     <p class="poster-artist">${escapeHtml(artist)}</p>
     <div class="poster-actions">
@@ -711,6 +829,7 @@ function renderHero(song) {
     </div>
     </div>`;
   const myId = song.id;
+  mountParty(song);
   getYouTubeId(song).then((vid) => {
     if (!vid || lastResult?.hero?.id !== myId) return; // 영상 없음 → 검색 링크 그대로
     const a = $('youtube');
@@ -738,9 +857,12 @@ function renderHero(song) {
         els.audio.play().catch(() => { note.textContent = t('previewFail'); note.hidden = false; });
       };
       $('play-bar').addEventListener('click', toggle);
+      partyPreview = true;
     } else {
       note.textContent = t('previewNone');
+      partyPreview = false;
     }
+    party?.refresh();
   });
 }
 
@@ -874,7 +996,7 @@ function renderFetchError(iso) {
 
 function syncUrl(iso) {
   const songId = lastResult && lastResult.requested === iso && lastResult.hero !== lastResult.top ? lastResult.hero.id : null;
-  history.replaceState(null, '', shareUrl(iso, region, songId));
+  history.replaceState(history.state, '', shareUrl(iso, region, songId)); // fromInput 표시는 유지
 }
 
 
@@ -899,8 +1021,12 @@ async function search(iso, preferId = null) {
     console.error(e);
     renderFetchError(iso);
   } finally {
-    if (seq === requestSeq) els.submit.disabled = false;
-    els.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (seq === requestSeq) {
+      els.submit.disabled = false;
+      LoadingScreen.hide();
+      setView('result'); // 로딩이 끝나면 결과 화면으로 (12/10, 지수)
+      els.result.hidden = false;
+    }
   }
 }
 
@@ -980,6 +1106,8 @@ els.form.addEventListener('submit', (e) => {
     return;
   }
   showFormError('');
+  // 입력 화면 → 결과 화면: 기록을 하나 쌓음 (뒤로 가기 = 입력 화면)
+  if (document.body.dataset.view === 'input') history.pushState({ fromInput: true }, '', shareUrl(v.iso, region));
   search(v.iso);
 });
 
@@ -1005,16 +1133,16 @@ els.audio.addEventListener('timeupdate', updateProgress);
 els.audio.addEventListener('loadedmetadata', updateProgress);
 
 els.regionInputs.forEach((input) => input.addEventListener('change', onRegionChange));
-els.again.addEventListener('click', () => {
-  stopAudio();
-  els.result.hidden = true;
-  lastResult = null;
-  [els.year, els.month, els.day].forEach((i) => { i.value = ''; });
-  lastRaw = null;
-  updateRegionCounts(null);
-  history.replaceState(null, '', region === 'all' ? location.pathname : `${location.pathname}?country=${region}`);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  els.year.focus();
+// '다른 날짜 찾기': 입력칸을 비우고 입력 화면으로
+els.again.addEventListener('click', () => { goInput({ clear: true }); els.year.focus(); });
+// 브라우저 뒤로·앞으로 가기: 주소에 날짜가 없으면 입력 화면, 있으면 그 날짜 결과
+window.addEventListener('popstate', () => {
+  const q = new URLSearchParams(location.search).get('date');
+  if (!q) { requestSeq++; els.submit.disabled = false; LoadingScreen.hide(); setView('input'); return; }
+  if (lastResult && lastResult.requested === q) { setView('result'); els.result.hidden = false; return; }
+  fillInputs(q);
+  const v = validateDate(...q.split('-'));
+  if (!v.error) search(v.iso);
 });
 
 /* ----- 언어 바꾸기 ----- */
@@ -1042,7 +1170,7 @@ function setLang(next, { redraw = true } = {}) {
     const v = validateDate(els.year.value, els.month.value, els.day.value);
     showFormError(v.error || '');
   }
-  if (redrawStatus && !els.status.hidden) redrawStatus();
+  if (redrawStatus && (!els.status.hidden || !$('loading').hidden)) redrawStatus(); // 로딩 중에도 문구를 바꾼 언어로
   if (lastResult && !els.hero.hidden) { renderHero(lastResult.hero); renderList(); }
   if (!els.shareMsg.hidden) els.shareMsg.hidden = true;
 }

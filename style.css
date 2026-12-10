@@ -199,7 +199,6 @@ button { font: inherit; cursor: pointer; }
 
 
 /* 곡 설명 (예: JP 싱글): 연하고 작게, 원 없이 */
-.poster-meta { margin: 6px 0 0; font-size: 12px; font-weight: 600; color: #9a958d; letter-spacing: .02em; }
 
 .poster-actions { align-self: stretch; margin-top: auto; padding-top: 16px; }
 .play-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
@@ -313,9 +312,8 @@ button { font: inherit; cursor: pointer; }
 /* 가수명: 깔끔한 고딕 (12/8, 세리프 이탤릭 → Pretendard 600 대문자, 자간 넓게) */
 .poster .poster-artist { color: var(--t1); border-top-color: var(--t2); font-family: var(--ko); font-style: normal; font-weight: 600; text-transform: uppercase; font-size: 15px; letter-spacing: .08em; }
 .poster .play-note, .poster .listen-label { color: var(--t2); }
-.poster .poster-meta, .poster .poster-kicker { color: var(--t3); }
+.poster .poster-kicker { color: var(--t3); }
 /* 곡 설명 (KR 싱글 등): 12/9 승지 요청으로 작고 거의 안 보이게. 곡명에 붙여 보조 정보로만 */
-.poster .poster-meta { margin: 0 0 -2px; font-size: 10px; font-weight: 500; letter-spacing: .12em; color: rgba(143,114,88,.55); } /* 투명도(opacity)는 등장 애니메이션이 덮어써서 색으로 흐리게 */
 
 /* 버튼·LP·톤암을 어두운 배경에 맞춤 */
 .poster .lp { box-shadow: inset 0 0 0 4px #0b0b0b, 0 18px 30px rgba(0,0,0,.55); }
@@ -363,3 +361,173 @@ button { font: inherit; cursor: pointer; }
 }
 .poster .poster-date .dot { margin: 0 .04em; color: var(--t2); }
 .poster .poster-date::after { content: ''; display: block; width: 46px; height: 2px; margin: 10px auto 0; background: var(--t2); border-radius: 1px; box-shadow: 0 0 8px rgba(255,190,110,.7); }
+
+/* =====================================================================
+ * 파티 장면 (12/10 시안, B안 "작은 생일 파티" + 대화창) — 그림은 party.js가 코드로 그림
+ * LP 뒤(조명과 같은 범위)에 픽셀 캔버스, 재생 바 아래에 게임식 대화창
+ * ===================================================================== */
+.party { position: absolute; left: -22%; top: -64px; width: 144%; height: calc(114% + 64px); z-index: 0; pointer-events: none; }
+.party canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+.poster .party { animation: lightsOn 1.6s ease-out both; }
+.bubble {
+  position: absolute; z-index: 3; margin: 0; transform: translateY(-50%); width: max-content;
+  padding: 6px 9px 7px; text-align: left; pointer-events: none;
+  font-family: Galmuri11, var(--ko); font-size: 12px; line-height: 1.5; color: #120808; word-break: keep-all;
+  background: var(--t1); border: 2px solid #120808; border-radius: 3px;
+  box-shadow: 3px 3px 0 rgba(18, 8, 8, .55);
+}
+/* 꼬리: 왼쪽 고양이 쪽으로 (픽셀 계단 모양) */
+.bubble::before, .bubble::after { content: ''; position: absolute; top: 50%; width: 0; height: 0; transform: translateY(-50%); }
+.bubble::before { left: -9px; border: 6px solid transparent; border-right: 4px solid #120808; border-left-width: 0; margin-left: 1px; }
+.bubble::after { left: -5px; border: 4px solid transparent; border-right: 4px solid var(--t1); border-left-width: 0; }
+.bubble-next { margin-left: 3px; font-style: normal; font-size: 9px; color: #8a2b2b; animation: talkBlink 1s steps(1) infinite; }
+.bubble-next[hidden] { display: none; }
+.poster .bubble { animation: bubbleIn .6s .8s ease-out both; } /* fadeUp은 transform을 덮어써 세로 가운데 정렬이 깨짐 → 투명도만 */
+@keyframes bubbleIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes talkBlink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .poster .party, .poster .bubble, .bubble-next { animation: none; }
+}
+
+/* =====================================================================
+ * 전체 픽셀 스타일 (12/10 승지 요청: 재생 화면에 맞춰 전체를 픽셀로)
+ * A 게임 화면(전부 어둡게 + 전부 픽셀 글꼴) / B 픽셀 포인트 비교 후 B 선택. <html class="look-b">
+ * 곡명·가수명도 픽셀 글꼴로 (B 선택 시 요청). 픽셀 글꼴이 10~20% 넓어서 글자 크기를 줄여 기존 B와 같은 공간만 차지
+ * 픽셀 테두리: 3×3 SVG를 border-image로 늘려 모서리 한 칸이 빠진 계단 모서리
+ * ===================================================================== */
+html.look-b {
+  --px: Galmuri11, var(--ko);
+  --c1: #f6dcae; --c2: #c79b68; --c3: #8f7258; --wine: #8a2b2b; --night: #1c0b08; --panel: #2a110c; --ink2: #120808;
+  --f-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Cpath fill='%23c79b68' d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E");
+  --f-dim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Cpath fill='%238f7258' d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E");
+  --f-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Cpath fill='%23120808' d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E");
+  --f-cream: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Cpath fill='%23f6dcae' d='M1 0h1v1H1zM0 1h1v1H0zM2 1h1v1H2zM1 2h1v1H1z'/%3E%3C/svg%3E");
+}
+/* 공통: 포스터 모서리를 한 칸씩 깎아 픽셀 모양으로 */
+.look-b .poster {
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px),
+    0 6px, 3px 6px, 3px 3px, 6px 3px);
+}
+.look-b .poster::after { /* 포스터 픽셀 테두리 (빛 기둥보다 위에) */
+  content: ''; position: absolute; inset: 3px; z-index: 5; pointer-events: none;
+  border: 3px solid transparent; border-image: var(--f-gold) 1 stretch;
+}
+.look-b .poster .poster-date { font-family: var(--px); font-weight: 700; letter-spacing: 0; font-size: clamp(30px, 10.5vw, 42px); }
+.look-b .poster .poster-date-label { font-family: var(--px); font-weight: 700; font-size: 14px; }
+.look-b .bar-time { font-family: var(--px); font-weight: 700; }
+.look-b .bar-btn { border-radius: 0; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; background-clip: padding-box; box-shadow: inset 0 -4px 0 var(--c2); }
+.look-b .bar-track { height: 6px; border-radius: 0; }
+.look-b .listen-link { border-radius: 0; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; background-clip: padding-box; width: 36px; height: 36px; }
+
+/* ----- B. 픽셀 포인트: 밝은 종이 바탕 유지, 라벨·숫자·버튼·곡명·가수명은 픽셀. 안내 문장은 읽기 쉬운 기본 글꼴 ----- */
+.look-b body {
+  background-color: #cdc6bb;
+  background-image: conic-gradient(#c7bfb3 25%, transparent 0 50%, #c7bfb3 0 75%, transparent 0); background-size: 12px 12px;
+}
+.look-b .hero, .look-b .card {
+  background-clip: padding-box; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch;
+  filter: drop-shadow(4px 4px 0 rgba(18, 8, 8, .25));
+}
+.look-b .hero { margin-bottom: 12px; }
+.look-b .langs { border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; border-radius: 0; }
+.look-b .langs button { font-family: var(--px); font-weight: 700; }
+.look-b .brand { font-family: var(--px); font-weight: 700; font-size: 24px; line-height: 1.15; letter-spacing: .04em; }
+.look-b .brand::first-line { color: var(--wine); }
+.look-b legend, .look-b .field span, .look-b .explore-title, .look-b .status h2 { font-family: var(--px); font-weight: 700; letter-spacing: 0; }
+.look-b .field input { font-family: var(--px); font-weight: 700; border-bottom: 0; background: #fff; background-clip: padding-box; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; }
+.look-b .field input:focus { background: #fff6e3; }
+.look-b .calendar-btn { border-radius: 0; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; }
+.look-b .primary, .look-b .ghost { border-radius: 0; font-family: var(--px); font-weight: 700; letter-spacing: 0; background-clip: padding-box; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; }
+.look-b .primary { background: var(--wine); color: var(--c1); box-shadow: inset 0 -5px 0 #5c1a1a, inset 0 3px 0 rgba(255, 255, 255, .15); }
+.look-b .primary:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 #5c1a1a; }
+.look-b .ghost { background: var(--paper); }
+.look-b .regions { border-top: 3px dashed var(--ink); }
+.look-b .tab > span { font-family: var(--px); font-weight: 700; border-bottom: 0; }
+.look-b .tab input:checked + span::before { content: '▶'; font-size: 9px; margin-right: 2px; color: var(--wine); }
+.look-b .tab .count, .look-b .rank, .look-b .pick-hint, .look-b .sub, .look-b .list-status, .look-b .foot-logo { font-family: var(--px); }
+.look-b .rank { font-weight: 700; color: var(--wine); }
+.look-b .song { background-clip: padding-box; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; }
+.look-b .song:hover { outline: 0; background: #fff6e3; }
+.look-b .status .notice { border-left: 0; background-clip: padding-box; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; }
+
+/* 곡명·가수명 픽셀 글꼴 (크기는 기존 글꼴로 차지하던 너비에 맞춰 줄임: 34→30, 26→23, 19→16, 16→14, 13→12px) */
+.look-b .poster .poster-title { font-family: var(--px); font-weight: 700; font-size: 30px; letter-spacing: 0; line-height: 1.2; }
+.look-b .poster .poster-title.long { font-size: 23px; }
+.look-b .poster .poster-title.xlong { font-size: 16px; line-height: 1.25; } /* 51자 일본어 곡명 320px 기준 4줄 → 3줄 */
+.look-b .poster .poster-artist { font-family: var(--px); font-weight: 700; font-size: 14px; letter-spacing: .06em; }
+.look-b .poster .listen-label, .look-b .poster .play-note { font-family: var(--px); font-size: 11px; }
+.look-b .song .title { font-family: var(--px); font-weight: 700; font-size: 14px; letter-spacing: 0; line-height: 1.45; }
+/* 목록 곡명은 2줄까지만, 넘치면 … (전체 곡명은 누르면 위 포스터에, 화면 읽기 프로그램은 버튼 이름으로 전체를 읽음) */
+.look-b .song .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.look-b .song .artist { font-family: var(--px); font-size: 12px; }
+
+/* =====================================================================
+ * 화면 분리 (12/10 승지 요청): <body data-view="input|result">
+ * 입력 화면 = 소개 + 날짜 입력 / 결과 화면 = 위쪽 작은 띠(왼쪽 로고, 오른쪽 KO/EN) + 결과만
+ * 돌아가기는 아래 '다른 날짜 찾기'로 통일 (위 '◀ 날짜 바꾸기'는 모바일에서 눈에 안 띄어 삭제)
+ * ===================================================================== */
+[data-view="result"] #date-form,
+[data-view="result"] .hero h1,
+[data-view="result"] .lead { display: none; }
+[data-view="input"] .result { display: none; }
+[data-view="result"] .hero { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin-bottom: 12px; }
+[data-view="result"] .brand { margin: 0; font-size: 15px; line-height: 1.05; }
+[data-view="result"] .langs { position: static; order: 2; }
+[data-view="result"] .result { margin-top: 0; }
+
+/* ----- 로딩 (12/10, 지수): 입력 아래 작은 카드. 결과 포스터와 같은 와인·앰버 조명 + 픽셀 턴테이블 ----- */
+.loading {
+  margin-top: 12px; padding: 18px 20px 20px; text-align: center; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 30%, #4b1e15 0%, #2a110c 55%, #140807 100%);
+  color: #f6dcae;
+  animation: loadingIn .25s ease-out;
+}
+.loading[hidden] { display: none; }
+@keyframes loadingIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.loading-stage { position: relative; }
+/* 위에서 내려오는 앰버 빛 */
+.loading-beam {
+  position: absolute; left: 50%; top: -40px; width: 90%; height: calc(100% + 40px); transform: translateX(-50%);
+  background: radial-gradient(50% 50% at 50% 55%, rgba(255, 205, 130, .26), rgba(255, 170, 80, .08) 55%, transparent 72%);
+  pointer-events: none;
+}
+.loading canvas {
+  position: relative; display: block; width: min(100%, 260px); margin: 0 auto; aspect-ratio: 96 / 60;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+.loading-msg {
+  margin: 12px 0 0; min-height: 1.6em;
+  font-family: Galmuri11, var(--ko); font-size: 16px; letter-spacing: .02em; word-break: keep-all;
+}
+/* 점 세 개가 차례로 켜짐 */
+.loading-dots i { font-style: normal; opacity: 0; animation: dot 1.2s steps(1) infinite; }
+.loading-dots i:nth-child(2) { animation-delay: .3s; }
+.loading-dots i:nth-child(3) { animation-delay: .6s; }
+@keyframes dot { 0%, 100% { opacity: 0; } 25%, 75% { opacity: 1; } }
+/* 픽셀 블록 진행 표시: 왼쪽부터 하나씩 켜졌다 꺼짐 */
+.loading-bar { display: flex; justify-content: center; gap: 4px; margin-top: 10px; }
+.loading-bar i {
+  width: 12px; height: 12px; background: #3a1a13; box-shadow: inset 0 0 0 2px #120808;
+  animation: block 2s steps(1) infinite;
+}
+.loading-bar i:nth-child(1) { animation-delay: 0s; }
+.loading-bar i:nth-child(2) { animation-delay: .15s; }
+.loading-bar i:nth-child(3) { animation-delay: .3s; }
+.loading-bar i:nth-child(4) { animation-delay: .45s; }
+.loading-bar i:nth-child(5) { animation-delay: .6s; }
+.loading-bar i:nth-child(6) { animation-delay: .75s; }
+.loading-bar i:nth-child(7) { animation-delay: .9s; }
+.loading-bar i:nth-child(8) { animation-delay: 1.05s; }
+.loading-bar i:nth-child(9) { animation-delay: 1.2s; }
+.loading-bar i:nth-child(10) { animation-delay: 1.35s; }
+@keyframes block { 0% { background: #3a1a13; } 10%, 60% { background: #e8b45a; } 70%, 100% { background: #3a1a13; } }
+.loading-tip { margin: 12px 0 0; font-size: 12px; color: #c79b68; word-break: keep-all; }
+@media (prefers-reduced-motion: reduce) {
+  .loading, .loading-dots i, .loading-bar i { animation: none; }
+  .loading-dots i { opacity: 1; }
+}
+/* 픽셀 스타일(look-b)·화면 분리에 맞춤: 입력 카드와 같은 계단 테두리, 결과 화면에서는 숨김 */
+.look-b .loading { background-clip: padding-box; border: 3px solid transparent; border-image: var(--f-ink) 1 stretch; filter: drop-shadow(4px 4px 0 rgba(18, 8, 8, .25)); }
+[data-view="result"] .loading { display: none; }
